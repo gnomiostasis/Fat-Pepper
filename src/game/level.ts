@@ -29,7 +29,6 @@ export interface Level {
   counters: Seg[];
   /** The closed front door, drawn as a door rather than a wall. */
   frontDoor?: Seg;
-  stairs?: Box;
   buildings: Building[];
   /** `tile` scales one floor's pattern, where it differs from the level's (each part of the world has its own). */
   floors: { poly: Pt[]; texture: string; tile?: number }[];
