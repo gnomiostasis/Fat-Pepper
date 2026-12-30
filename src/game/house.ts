@@ -67,7 +67,6 @@ export function buildHouse(): Level {
     walls: [...walls, ...inner],
     frontDoor,
     counters,
-    stairs: box(400, 518, 480, 688),
     floors: [
       // Wood through the dining room, piano room, entry and under everything else
       { texture: 'floor-wood', poly: [P(187, 305), P(405, 305), P(405, 243), P(978, 243), P(978, 560), P(855, 560), P(855, 830), P(647, 830), P(647, 785), P(187, 785)] },

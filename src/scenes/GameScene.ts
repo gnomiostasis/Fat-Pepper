@@ -325,7 +325,6 @@ export class GameScene extends Phaser.Scene {
     // Pepper's own house counts as the biggest house on the street.
     this.fenceBite = this.houses.length ? Math.min(...this.houses.map((h) => h.bite)) : Infinity;
     this.segs = [...level.walls, ...level.counters, ...edges];
-    if (level.stairs) this.solidGrid.insertBox(level.stairs, level.stairs);
     this.doorFlap = null;
     if (level.door) {
       this.doorFlap = { x: level.door.x, y: level.door.y - level.door.half, w: level.wallThickness, h: level.door.half * 2 };
@@ -414,7 +413,7 @@ export class GameScene extends Phaser.Scene {
     else this.grid.insert(t, t.x - t.rad, t.y - t.rad, t.x + t.rad, t.y + t.rad);
   }
 
-  /** Solid boxes (furniture, the stairs, the dog door's flap) that might be within `r` of x,y. */
+  /** Solid boxes (furniture, the dog door's flap) that might be within `r` of x,y. */
   private solidsNear(x: number, y: number, r: number) {
     return this.solidGrid.near(x, y, r);
   }
@@ -1062,10 +1061,9 @@ export class GameScene extends Phaser.Scene {
     this.crumbBurst(sx, sy, before * ppc);
     const what = !ofHouse ? 'a fence' : f.i >= this.level.walls.length ? 'the kitchen counter' : 'a wall';
     this.game.events.emit(EV.eat, what);
-    // Biting into the outside of Pepper's house takes the stairs and the dog door with it.
+    // Biting into the outside of Pepper's house takes the dog door with it.
     if (f.i < this.houseWallN && !f.seg.inner && !this.houseGone) {
       this.houseGone = true;
-      if (this.level.stairs) this.solidGrid.remove(this.level.stairs);
       if (this.doorFlap) this.solidGrid.remove(this.doorFlap);
       this.world.eatHouseBits(mouthX, mouthY, this.r * 1.2);
       this.game.events.emit(EV.toast, 'Pepper is eating her own house!');

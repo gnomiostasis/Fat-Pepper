@@ -70,7 +70,7 @@ export class World3D {
   private anims: Anim[] = [];
   private wobbles = new Map<Placed, number>();
   private flap = new THREE.Group();
-  /** The bits of Pepper's house that aren't walls (the stairs, the welcome mat, the dog door's flap), gulped along with its walls. */
+  /** The bits of Pepper's house that aren't walls (the welcome mat, the dog door's flap), gulped along with its walls. */
   private houseBits: THREE.Object3D[] = [];
   /** One group per building in the level, in the level's order. */
   private buildings: THREE.Group[] = [];
@@ -200,7 +200,7 @@ export class World3D {
       this.root.add(mesh);
     }
 
-    // Walls (or fences), kitchen counter, front door, stairs
+    // Walls (or fences), kitchen counter, front door
     const WALL_H = house.wallStyle.height;
     const walls = new ModelBuilder();
     const slab = (mb: ModelBuilder, sg: Seg, t: number, y0: number, h: number, color: string, extend = true, ox = 0, oz = 0) => {
@@ -243,18 +243,6 @@ export class World3D {
       walls.ball(fd.a[0] + (fd.b[0] - fd.a[0]) * 0.8, WALL_H * 0.45, fd.a[1] + fd.t / 2, 2.6, PAL.mustard);
     }
     this.houseBits = [];
-    const st = house.stairs;
-    if (st) {
-      const steps = 9, dz = st.h / steps, mb = new ModelBuilder(), cx = st.x + st.w / 2, cz = st.y + st.h / 2;
-      for (let i = 0; i < steps; i++) {
-        mb.box(0, st.h / 2 - (i + 0.5) * dz, st.w, dz, 0, 6 + i * 4.5, i % 2 ? PAL.wood : PAL.woodLight);
-      }
-      const g = new THREE.Group();
-      g.add(inkedMesh(mb.build()));
-      g.position.set(cx, 0, cz);
-      this.root.add(g);
-      this.houseBits.push(g);
-    }
     // Paint sits just above the top floor of its part of the world, so it shows over the roads.
     for (const m of house.marks) {
       const sc = m.tile ?? tile, paintH = 0.6 + Math.max(0, (layers.get(m.tile) ?? 1) - 1) * 0.25 * sc;
@@ -406,7 +394,7 @@ export class World3D {
     this.slurp(this.walls[i], mouthX, mouthY, mouthH);
   }
 
-  /** Pepper ate her own house: the stairs, the welcome mat and the dog door's flap go too. */
+  /** Pepper ate her own house: the welcome mat and the dog door's flap go too. */
   eatHouseBits(mouthX: number, mouthY: number, mouthH: number) {
     for (const g of this.houseBits) this.slurp(g, mouthX, mouthY, mouthH);
     this.houseBits = [];
