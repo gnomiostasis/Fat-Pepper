@@ -22,6 +22,8 @@ const GREEN = 400;
 /** The gap left for a footpath between houses every few lots. */
 const PATH_GAP = 1400;
 const CUL_R = 900;
+/** The fence round the whole neighborhood: how far in from the edge, how tall, and how long each panel is. */
+const EDGE_IN = 200, EDGE_H = 120, EDGE_PANEL = 1500;
 
 const WALLS = [PAL.pink, PAL.sky, PAL.mustard, PAL.cream, PAL.tealLight, PAL.white];
 const ROOFS = [PAL.rust, PAL.woodDark, PAL.navy, PAL.tealDark, PAL.grey];
@@ -200,6 +202,31 @@ export function buildNeighborhood(home: Box): Neighborhood {
     // Pepper comes out of the dog door on the side of her house, by the driveway
     if (l.home) { const s = at(lot, hw / 2 + 90, (front + back) / 2 + hd * 0.1); spawn = { x: s[0], y: s[1] }; }
   }
+
+  // ---- a fence round the whole neighborhood ----
+  // So small Pepper can't wander off into the empty green round it. The only way out is the gate where the main
+  // road carries on east into town. It's eaten a panel at a time, like the yard fences, once she can eat a house.
+  const edge = (a: Pt, b: Pt) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(len / EDGE_PANEL));
+    for (let k = 0; k < n; k++) {
+      const t0 = k / n, t1 = (k + 1) / n;
+      walls.push({ a: [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], b: [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1], t: FENCE_T, color: PAL.wood, h: EDGE_H });
+    }
+  };
+  const x0 = EDGE_IN, y0 = EDGE_IN, x1 = W - EDGE_IN, y1 = H - EDGE_IN;
+  // Where the main road crosses the east fence line
+  let gateY = main[main.length - 1][1];
+  for (let i = 0; i < main.length - 1; i++) {
+    const [ax, ay] = main[i], [bx, by] = main[i + 1];
+    if (ax <= x1 && bx >= x1) { gateY = ay + ((by - ay) * (x1 - ax)) / (bx - ax || 1); break; }
+  }
+  const gate = halfRoad + 250;
+  edge([x0, y0], [x1, y0]);
+  edge([x1, y0], [x1, gateY - gate]);
+  edge([x1, gateY + gate], [x1, y1]);
+  edge([x1, y1], [x0, y1]);
+  edge([x0, y1], [x0, y0]);
+
 
   // ---- the park: trees round the pond, and benches ----
   for (let i = 0; i < 14; i++) {
