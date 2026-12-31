@@ -5,6 +5,7 @@ import { PAL } from '../art/palette';
 import { FLOOR_TILE_WORLD, floorCanvases } from '../art/textures';
 import type { Level, Seg } from '../game/level';
 import { Catcher3D } from './catcher3d';
+import { Threats3D } from './threats3d';
 import { Dog3D, DogPose } from './dog3d';
 import { DREAM, DREAM_END, Ending } from './ending';
 import { Intro, LOOP } from './intro';
@@ -58,6 +59,8 @@ export class World3D {
   private overlayCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private screenTarget: THREE.WebGLRenderTarget | null = null;
   readonly catcher = new Catcher3D();
+  /** Everything that comes after Pepper once the Aussie is gone: helicopter, vacuum, storm, kraken, meteors. */
+  readonly threats = new Threats3D();
   /** The fat red Australian Shepherd who chases Pepper after the dog catcher, trying to eat her. */
   readonly shepherd = new Dog3D({ base: PAL.aussieRed, white: PAL.dogWhite, collar: PAL.aussieCollar, tag: PAL.tag, points: PAL.aussieCopper, tail: 0.35 });
   private scene = new THREE.Scene();
@@ -80,7 +83,7 @@ export class World3D {
   /** The grass under everything, following the camera. */
   private grass: THREE.Mesh | null = null;
   /** Floor arrows near Pepper: one to the dog door, one warning where the dog catcher is. */
-  private arrows: Record<'door' | 'catcher' | 'shepherd', THREE.Mesh>;
+  private arrows: Record<'door' | 'catcher' | 'shepherd' | 'threat', THREE.Mesh>;
   private camX = 0;
   private camY = 0;
   private view = 150;
@@ -124,7 +127,8 @@ export class World3D {
       this.scene.add(m);
       return m;
     };
-    this.arrows = { door: arrow(PAL.mustard), catcher: arrow(PAL.collar), shepherd: arrow(PAL.aussieRed) };
+    this.arrows = { door: arrow(PAL.mustard), catcher: arrow(PAL.collar), shepherd: arrow(PAL.aussieRed), threat: arrow(PAL.purple) };
+    this.threats.attach(this.scene);
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -445,7 +449,7 @@ export class World3D {
     this.anims.push({ t: 0, dur: 1.3, step: (k) => { this.flapAngle = 1.25 * Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (k < 0.7 ? 1 : (1 - k) / 0.3); } });
   }
 
-  setArrow(which: 'door' | 'catcher' | 'shepherd', show: boolean, x = 0, y = 0, angle = 0, size = 1, height = 1) {
+  setArrow(which: 'door' | 'catcher' | 'shepherd' | 'threat', show: boolean, x = 0, y = 0, angle = 0, size = 1, height = 1) {
     const a = this.arrows[which];
     a.visible = show;
     if (!show) return;

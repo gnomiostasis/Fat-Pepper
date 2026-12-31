@@ -20,6 +20,7 @@ import { Placed, World3D, getWorld } from '../world3d/World3D';
 import { netReach } from '../world3d/catcher3d';
 import { DREAM } from '../world3d/ending';
 import { EV, Goal, PowerState, RunStats } from './events';
+import { ChallengeHost, Challenges } from './challenges';
 
 interface Thing extends Placed {
   /** Collision radius for loose items. */
@@ -158,6 +159,11 @@ export class GameScene extends Phaser.Scene {
   private shepGoalT = 0;
   /** Seconds since the Aussie gobbled Pepper up, or -1. */
   private gulpedT = -1;
+  /** The threats that come after the Aussie, one for each part of the world, right up to space. */
+  private challenges!: Challenges;
+  /** Where Pepper is being carried off to (into the helicopter, the vacuum, the sea), and for how long. */
+  private lostInto: [number, number] | null = null;
+  private lostT = 0;
   private houses: House[] = [];
   /**
    * Walls Pepper can eat a piece at a time, by index into [...level.walls, ...level.counters]. Outdoors that's
@@ -249,6 +255,7 @@ export class GameScene extends Phaser.Scene {
     this.outside = false; this.seen = new Set(['house']); this.houseGone = false;
     this.catcher = null; this.catcherEaten = false; this.zoom = 1;
     this.shepherd = null; this.shepWait = SHEP_DELAY; this.shepherdEaten = false; this.gulpedT = -1;
+    this.lostInto = null; this.lostT = 0;
     this.houses = []; this.housesEaten = 0; this.hoodsEaten = 0; this.townsEaten = 0; this.citiesEaten = 0; this.islesEaten = 0; this.mainlandEaten = 0; this.topEaten = false;
     // One free pick as soon as the run starts.
     this.stacks = {}; this.credited.clear(); this.pendingPicks = 1; this.picking = false;
@@ -260,6 +267,7 @@ export class GameScene extends Phaser.Scene {
     this.world.shepherd.root.visible = false;
     this.loadWorld(buildWorld());
     this.heading = -Math.PI / 2;
+    this.challenges = new Challenges(this.challengeHost(), this.world.threats);
 
     const kb = this.input.keyboard!;
     this.keys = kb.addKeys({
@@ -365,6 +373,7 @@ export class GameScene extends Phaser.Scene {
     else if (!this.shepherdEaten && !this.shepherd) goal = { from: 0, to: 1, label: '', reached: 'Something big is coming...' };
     else if (!this.shepherdEaten && !this.shepherd!.scared) goal = { from: this.shepSpawnR, to: this.shepherd!.r * SHEP_OUTGROW, label: 'Outgrow the Aussie at', reached: 'Pepper outgrew the Aussie!' };
     else if (!this.shepherdEaten) goal = { from: 0, to: 1, label: '', reached: 'Catch and eat the Aussie!' };
+    else if (this.challenges.goal()) goal = this.challenges.goal()!;
     else if (this.r < houseR && this.housesEaten === 0) goal = { from: this.catcherEatR(), to: houseR, label: 'Eat houses at', reached: 'Houses are on the menu!' };
     else if (this.r < hoodR && this.hoodsEaten === 0) goal = { from: Math.min(houseR, this.r), to: hoodR, label: 'Eat neighborhoods at', reached: 'Neighborhoods are on the menu!' };
     else if (this.r < townR && this.townsEaten === 0) goal = { from: Math.min(hoodR, this.r), to: townR, label: 'Eat towns at', reached: 'Whole towns are on the menu!' };
@@ -519,6 +528,7 @@ export class GameScene extends Phaser.Scene {
     this.renderCatcher(dt);
     if (this.shepherd && this.shepherd.eatenT >= 0.35) { this.shepherd = null; this.world.shepherd.root.visible = false; }
     this.renderShepherd(dt);
+    this.challenges.render(dt, this.started && !this.finished);
     this.drawDoorArrow();
     this.zoom += ((this.outside ? OUTDOOR_ZOOM : 1) - this.zoom) * (1 - Math.exp(-dt * 2));
     this.world.follow(this.x, this.y, this.viewCm(), dt);
@@ -579,6 +589,7 @@ export class GameScene extends Phaser.Scene {
     this.eatNearby();
     this.stepCatcher(dt);
     this.stepShepherd(dt);
+    if (!this.finished) this.challenges.step(dt);
 
     const v = Math.hypot(this.vx, this.vy);
     if (this.pushing && (this.wantX || this.wantY)) this.heading = Phaser.Math.Angle.RotateTo(this.heading, Math.atan2(this.wantY, this.wantX), dt * 8);
@@ -1188,6 +1199,8 @@ export class GameScene extends Phaser.Scene {
     if (outcome === 'won') {
       // Pepper's head is in space. She keeps growing until she eats the whole world, then goes into orbit.
       this.game.events.emit(EV.toast, 'Pepper reached space! And she\'s still hungry...');
+      this.challenges.hide();
+      this.world.setArrow('threat', false);
       this.world.startEnding();
       this.endStats = stats;
     } else {
@@ -1502,6 +1515,67 @@ export class GameScene extends Phaser.Scene {
     this.world.setArrow('shepherd', true, this.x + Math.cos(a) * dist, this.y + Math.sin(a) * dist, a, this.shownR * 0.5, this.shownR * 2.2);
   }
 
+  // ---------- the threats after the Aussie ----------
+
+  /** What the threats see of the game. */
+  private challengeHost(): ChallengeHost {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias
+    const g = this;
+    return {
+      get x() { return g.x; },
+      get y() { return g.y; },
+      get vx() { return g.vx; },
+      get vy() { return g.vy; },
+      get r() { return g.r; },
+      pace: () => speedFor(g.r),
+      view: () => g.viewCm(),
+      bounds: () => g.level.bounds,
+      ready: () => g.outside && g.shepherdEaten && !g.shepherd,
+      push: (dx, dy) => {
+        const b = g.level.bounds;
+        g.x = Phaser.Math.Clamp(g.x + dx, b.x + g.r, b.x + b.w - g.r);
+        g.y = Phaser.Math.Clamp(g.y + dy, b.y + g.r, b.y + b.h - g.r);
+      },
+      toast: (msg) => g.game.events.emit(EV.toast, msg),
+      goalChanged: () => g.emitGoal(),
+      lose: (outcome, msg, into) => {
+        if (g.finished) return;
+        g.vx = g.vy = 0;
+        if (into) { g.lostInto = into; g.lostT = 0; }
+        g.world.setArrow('threat', false);
+        g.game.events.emit(EV.toast, msg);
+        g.endRun(outcome);
+      },
+      feed: (name, size, x, y) => g.feedOn(name, size, x, y),
+      slurp: (x, y, rad, max) => {
+        for (const t of g.grid.near(x, y, rad)) {
+          if (t.eaten || t.def.size > max) continue;
+          if ((t.box ? circleBoxDist(x, y, t.box) : Math.hypot(t.x - x, t.y - y)) > rad) continue;
+          t.eaten = true;
+          g.grid.remove(t);
+          if (t.box) g.solidGrid.remove(t.box);
+          g.world.eat(t, x, y, rad * 0.3);
+        }
+      },
+      arrow: (show, x = 0, y = 0) => {
+        if (!show) { g.world.setArrow('threat', false); return; }
+        const a = Math.atan2(y - g.y, x - g.x), dist = g.shownR * 2.6;
+        g.world.setArrow('threat', true, g.x + Math.cos(a) * dist, g.y + Math.sin(a) * dist, a, g.shownR * 0.5, g.shownR * 2.2);
+      },
+    };
+  }
+
+  /** Pepper eats something that isn't on the map (a threat, a shooting star): a bite worth `size`, at x,y. */
+  private feedOn(name: string, size: number, x: number, y: number) {
+    const before = this.r;
+    this.grow(grownRadius(this.r, size) ** 2 - this.r * this.r);
+    this.game.events.emit(EV.eat, name);
+    const [sx, sy] = this.world.toScreen(x, y, this.r * 0.5), ppc = this.world.pxPerCm();
+    this.crumbBurst(sx, sy, before * ppc);
+    if (size >= before) { this.lastPop = 0; this.chompPop(sx, sy, before * ppc); }
+    this.afterGrow(before);
+  }
+
   // ---------- drawing Pepper ----------
 
   private renderDog(dt: number) {
@@ -1528,6 +1602,12 @@ export class GameScene extends Phaser.Scene {
       const k = Math.min(1, this.gulpedT / 0.35);
       const mx = h.x + Math.cos(h.heading) * h.r * 1.2, my = h.y + Math.sin(h.heading) * h.r * 1.2;
       px += (mx - px) * k; py += (my - py) * k; pr = Math.max(0.001, pr * (1 - k));
+    }
+    // Carried off by a threat: she shrinks away into it.
+    if (this.lostInto) {
+      this.lostT += dt;
+      const k = Math.min(1, this.lostT / 0.45);
+      px += (this.lostInto[0] - px) * k; py += (this.lostInto[1] - py) * k; pr = Math.max(0.001, pr * (1 - k));
     }
     this.world.posePepper({
       x: px, y: py, heading: this.heading, r: pr, fat: fatFor(this.shownR),
