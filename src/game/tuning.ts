@@ -103,3 +103,65 @@ export const SHEP_PANT_T = 0.9;
 export const SHEP_OUTGROW = 1.05;
 /** Running scared, he's this much slower than she is. */
 export const SHEP_FLEE_PACE = 0.72;
+
+// ---- Phases 4 to 9: a new threat in every part of the world, right up to space ----
+// Each one is sized to Pepper and lasts until she reaches its size, then it's beaten and she can eat it.
+// The next one turns up a few seconds after the last is gone. Speeds are shares of Pepper's top speed
+// without powerups, so Zoomies and Sugar Rush always help.
+
+/** Seconds between one threat going and the next turning up (the first comes this long after the Aussie). */
+export const THREAT_DELAY = 4;
+/** Seconds a beaten threat hangs about to be eaten before it limps off. */
+export const THREAT_LEAVE = 14;
+
+/** The pound's helicopter, over the town: until Pepper is 90 m across, about when she can eat a neighborhood. */
+export const HELI_END_R = 4500;
+/**
+ * Its top speed, a little faster than Pepper runs, and how quickly it can change speed or direction (shares of her
+ * pace per second). It's heavy, so she shakes it by cutting sideways.
+ */
+export const HELI_SPEED = 1.15;
+export const HELI_ACCEL = 1.5;
+/** Its spotlight's radius, as a share of Pepper's. */
+export const HELI_SPOT = 1.5;
+/** Seconds in the spotlight before the net drops. It drains a bit slower than it fills. */
+export const HELI_LOCK = 1.1;
+
+/** The giant robot vacuum, over the countryside: until she outgrows the countryside. */
+export const VAC_END_R = 40000;
+/** Its radius as a share of Pepper's, and its suction range as a share of its own. */
+export const VAC_SIZE = 1.5;
+export const VAC_RANGE = 3.2;
+/** Its pace, and how hard its suction drags Pepper in right up close (it fades out to nothing at the range). */
+export const VAC_SPEED = 0.55;
+export const VAC_PULL = 0.42;
+export const VAC_TURN = 1.8;
+/** Every so often its light flashes red for a moment, then it goes turbo. */
+export const VAC_TURBO = 1.75;
+export const VAC_TURBO_T = 1.2;
+export const VAC_WARN_T = 1;
+
+/** The thunderstorm, over the island: until she outgrows the island. */
+export const STORM_END_R = 320000;
+/**
+ * Seconds a warning ring shows before the bolt hits (plus a bit more the slower Pepper is for her size), the ring's
+ * size as a share of Pepper's, and seconds between bolts.
+ */
+export const STORM_WARN = 0.55;
+export const STORM_RING = 1.25;
+export const STORM_GAP = 2;
+
+/** The kraken, out in the ocean: until Pepper's head is above the clouds. */
+export const KRAKEN_END_R = 1000000;
+/** Seconds a tentacle's shadow shows before it slams down (plus a bit more as Pepper slows), and seconds between slams. */
+export const KRAKEN_WARN = 0.7;
+export const KRAKEN_GAP = 2.4;
+/** A tentacle's width as a share of Pepper's radius. */
+export const KRAKEN_WIDTH = 1;
+
+// The meteor shower, up to the edge of space (the win).
+/** Seconds between meteors, and from a meteor's ring showing to it landing (plus a bit more as Pepper slows). */
+export const METEOR_GAP = 0.6;
+export const METEOR_FALL = 0.8;
+/** Share of meteors that are big rocks (deadly); the rest are little shooting stars Pepper can catch. */
+export const METEOR_BIG = 0.35;

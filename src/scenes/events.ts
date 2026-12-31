@@ -33,7 +33,7 @@ export interface PowerState {
 
 export interface RunStats {
   /** How the run ended. */
-  outcome: 'caught' | 'eaten' | 'won';
+  outcome: 'caught' | 'eaten' | 'heli' | 'vacuumed' | 'zapped' | 'grabbed' | 'bonked' | 'won';
   seconds: number;
   eaten: number;
   /** Houses Pepper ate. */

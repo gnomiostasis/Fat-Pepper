@@ -313,7 +313,7 @@ export class UIScene extends Phaser.Scene {
   private showStart() {
     this.showCard(
       'Fat Pepper',
-      'Pepper is a tiny puppy with a big appetite. Eat anything smaller than you, grow big enough to jump out the dog door, then keep going: the neighborhood, the town, the countryside, the island and the ocean are all out there, one big world to eat, all the way up to space. Every few sizes you pick a powerup, and they stack. Watch out for the dog catcher, and for the big red Aussie after him!',
+      'Pepper is a tiny puppy with a big appetite. Eat anything smaller than you, grow big enough to jump out the dog door, then keep going: the neighborhood, the town, the countryside, the island and the ocean are all out there, one big world to eat, all the way up to space. Every few sizes you pick a powerup, and they stack. Watch out for the dog catcher, the big red Aussie after him, and whatever comes next: something is after Pepper all the way to space!',
       touchDevice()
         ? 'Put your thumb down anywhere and drag to steer Pepper. Drag further to run faster. Keyboards: arrow keys or WASD.'
         : 'Move with the arrow keys or WASD, or hold the mouse where Pepper should go.',
@@ -330,17 +330,24 @@ export class UIScene extends Phaser.Scene {
     const towns = `${s.towns} whole town${s.towns === 1 ? '' : 's'}`;
     const cities = `${s.cities} whole cit${s.cities === 1 ? 'y' : 'ies'}`;
     const isles = `${s.islands} whole island${s.islands === 1 ? '' : 's'}`;
-    const gobbled = s.outcome === 'eaten';
+    // How each way of losing reads on the finish card: its title, what happened, and a tip.
+    const at = `at ${formatSize(s.r)}, after she ate ${s.eaten} things in ${m}:${sec}`;
+    const lost: Record<Exclude<RunStats['outcome'], 'won'>, [string, string, string]> = {
+      caught: ['Gotcha!', `The dog catcher netted Pepper ${at}. Off to the pound!`, 'Keep moving and keep eating: he speeds up as you grow.'],
+      eaten: ['Chomp!', `The big red Aussie gobbled Pepper up ${at}.`, 'Keep running and keep eating: he pants after every pounce, and he keeps growing too.'],
+      heli: ['Netted!', `The pound's helicopter dropped a net on Pepper ${at}. Off to the pound!`, 'It flies faster than Pepper runs, but turns wide: cut sideways out of the spotlight.'],
+      vacuumed: ['Shloop!', `The giant robot vacuum sucked Pepper up ${at}.`, 'Keep your distance, and get well clear when its light flashes red: it goes turbo.'],
+      zapped: ['Zap!', `A bolt of lightning sent Pepper running home to hide under the bed ${at}.`, 'The storm aims where Pepper is heading: change direction when a ring shows up.'],
+      grabbed: ['Sploosh!', `The kraken grabbed Pepper and pulled her under the sea ${at}.`, 'Move sideways out of a tentacle\'s shadow before it slams down.'],
+      bonked: ['Bonk!', `A big meteor landed right on Pepper ${at}.`, 'Stay out of the red rings. The little gold ones are shooting stars: catch them!'],
+    };
+    const [title, body, tip] = won ? ['Pepper ate the world!', '', ''] : lost[s.outcome as Exclude<RunStats['outcome'], 'won'>];
     this.showCard(
-      won ? 'Pepper ate the world!' : gobbled ? 'Chomp!' : 'Gotcha!',
+      title,
       won
         ? `${formatSize(s.r)} of very good dog. She ate ${s.eaten} things in ${m}:${sec}, including ${houses}, ${hoods}, ${towns}, ${cities} and ${isles}.`
-        : gobbled
-          ? `The big red Aussie gobbled Pepper up at ${formatSize(s.r)}, after she ate ${s.eaten} things in ${m}:${sec}.`
-          : `The dog catcher netted Pepper at ${formatSize(s.r)}, after she ate ${s.eaten} things in ${m}:${sec}. Off to the pound!`,
-      this.buildLine(s.stacks) || (won ? 'Not a crumb left. Or was it all a dream?'
-        : gobbled ? 'Keep running and keep eating: he pants after every pounce, and he keeps growing too.'
-          : 'Keep moving and keep eating: he speeds up as you grow.'),
+        : body,
+      this.buildLine(s.stacks) || (won ? 'Not a crumb left. Or was it all a dream?' : tip),
       won ? 'Play again' : 'Try again',
       () => {
         this.scene.get('game').scene.restart();
